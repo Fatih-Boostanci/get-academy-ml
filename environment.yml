@@ -1,0 +1,17 @@
+name: get-academy-ml
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.11
+  - pip
+  - ipykernel
+  - autopep8
+  - numpy
+  - pandas
+  - matplotlib
+  - seaborn
+  - scikit-learn
+  - pip:
+      - notebook==6.5.7
