@@ -77,7 +77,6 @@ get-academy-data-analysis-and-machine-learning/
 ├── lesson/
 │   ├── 01_Data_Analysis_with_Python.md
 │   ├── 02_ML_Decision_Trees.md
-│   └── 03_exercises.md 
 │
 └── notebooks/
     └── Data_Analysis_with_Python.ipynb

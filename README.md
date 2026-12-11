@@ -36,7 +36,6 @@ A short crash course on the two core data libraries:
 - **Decision Tree:** a sequence of if/else questions that ends in a prediction (root, branch, internal node, leaf, max depth).
 - **Hands-on:** encode the target, split the data, train a `DecisionTreeClassifier`, and evaluate it.
 
-![Decision tree with labels: root, branch, internal node, leaf and max depth](images/decision-tree-anatomy.jpg)
 
 ## Machine Learning Details
 
