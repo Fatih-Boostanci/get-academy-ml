@@ -4,7 +4,9 @@ This document introduces **NumPy** and **Pandas**. NumPy is the core numerical c
 
 ### Readings
 
-- [Introduction to Numpy and Pandas](https://cloudxlab.com/blog/numpy-pandas-introduction/)
+- [Numpy Official Documentation](https://numpy.org/doc/)
+- [Pandas Official Documentation](https://pandas.pydata.org/docs/)
+- [Python for Data Analysis](https://wesmckinney.com/book/)
 
 ### Table of Contents
 
@@ -417,8 +419,8 @@ In this lesson we cover some basic features of [Pandas](http://pandas.pydata.org
 
 ### Readings
 
-- McKinney: [Chapter 4. NumPy Basics: Arrays and Vectorized Computation](http://proquest.safaribooksonline.com/book/programming/python/9781491957653/numpy-basics-arrays-and-vectorized-computation/numpy_html)
-- McKinney: [Chapter 5. Getting Started with Pandas](http://proquest.safaribooksonline.com/book/programming/python/9781491957653/getting-started-with-pandas/pandas_html)
+- [Pandas Official Documentation](https://pandas.pydata.org/docs/)
+- [Python for Data Analysis](https://wesmckinney.com/book/)
 
 ## What is Pandas?
 

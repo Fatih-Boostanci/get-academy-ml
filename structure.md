@@ -1,19 +1,22 @@
+```text
 get-academy-data-analysis-and-machine-learning/
 │
 ├── README.md
-├── requirements.txt
+├── SETUP.md
+├── environment.yml
 ├── .gitignore
 │
 ├── data/
-│   └── student_performance.csv
-│   └── titanic.csv
+│   └── student_pass_fail.csv
+│   └── clean_titanic.csv
 │
 ├── lesson/
-│   ├── 01_data_analysis_with_python.md
-│   ├── 02_decision_tree_classification.md
+│   ├── 01_Data_Analysis_with_Python.md
+│   ├── 02_ML_Decision_Trees.md
 │   └── 03_exercises.md 
 │
 └── notebooks/
-    └── data_analysis_with_python.ipynb
-    └── decision_tree_classification.ipynb
+    └── Data_Analysis_with_Python.ipynb
+    └── ML_Decision_Trees.ipynb
 
+```

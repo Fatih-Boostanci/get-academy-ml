@@ -63,26 +63,26 @@ Your final folder location should be:
 Your course folder should look similar to this:
 
 ```text
-C:\get-academy-ml
+get-academy-data-analysis-and-machine-learning/
 │
+├── README.md
 ├── SETUP.md
 ├── environment.yml
+├── .gitignore
 │
-├── python-basics
-│   ├── 01_variables.py
-│   ├── 02_data_types.py
-│   └── 03_loops.py
+├── data/
+│   └── student_pass_fail.csv
+│   └── clean_titanic.csv
 │
-├── data-analysis
+├── lesson/
+│   ├── 01_Data_Analysis_with_Python.md
+│   ├── 02_ML_Decision_Trees.md
+│   └── 03_exercises.md 
 │
-├── notebooks
-│   ├── 01_numpy.ipynb
-│   ├── 02_pandas.ipynb
-│   └── 03_visualization.ipynb
-│
-└── datasets
-    ├── sample_data.csv
-    └── ...
+└── notebooks/
+    └── Data_Analysis_with_Python.ipynb
+    └── ML_Decision_Trees.ipynb
+
 ```
 
 The actual folders and files may change as the course develops.
