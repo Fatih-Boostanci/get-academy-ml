@@ -1,8 +1,8 @@
 # Python, VS Code & Jupyter Notebook Setup Guide
 
-## Get Academy – Python and Machine Learning Course
+## Get Academy – Data Analysis with Python
 
-Welcome to the Get Academy Python and Machine Learning course!
+Welcome to the Get Academy Data Analysis with Python course!
 
 This guide explains how to prepare a Windows computer for the lessons.
 
@@ -75,12 +75,10 @@ get-academy-data-analysis-and-machine-learning/
 │   └── clean_titanic.csv
 │
 ├── lesson/
-│   ├── 01_Data_Analysis_with_Python.md
-│   ├── 02_ML_Decision_Trees.md
+│   ├── Data_Analysis_with_Python.md
 │
 └── notebooks/
     └── Data_Analysis_with_Python.ipynb
-    └── ML_Decision_Trees.ipynb
 
 ```
 
@@ -480,9 +478,8 @@ Before starting the course, make sure you have completed the following:
 
 ## Congratulations!
 
-Your computer is now ready for the Get Academy Python and Machine Learning course.
+Your computer is now ready for the Get Academy Data Analysis with Python course.
 
-We will start with Python programming in VS Code and continue with data analysis and machine learning using Jupyter Notebook.
 
 **See you in class!**
 

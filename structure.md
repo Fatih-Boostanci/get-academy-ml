@@ -1,5 +1,5 @@
 ```text
-get-academy-data-analysis-and-machine-learning/
+get-academy-data-analysis-with-python/
 │
 ├── README.md
 ├── SETUP.md
@@ -11,11 +11,9 @@ get-academy-data-analysis-and-machine-learning/
 │   └── clean_titanic.csv
 │
 ├── lesson/
-│   ├── 01_Data_Analysis_with_Python.md
-│   ├── 02_ML_Decision_Trees.md
+│   ├── Data_Analysis_with_Python.md
 │
 └── notebooks/
     └── Data_Analysis_with_Python.ipynb
-    └── ML_Decision_Trees.ipynb
 
 ```
