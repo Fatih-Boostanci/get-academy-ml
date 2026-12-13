@@ -1,909 +1,641 @@
-# NumPy & Pandas Crash Course
+# Data Analysis with Python
 
-This document introduces **NumPy** and **Pandas**. NumPy is the core numerical computing package in Python, and its core type is the `ndarray`. Pandas uses `DataFrame`s and `Series` (the columns of a DataFrame) and provides powerful SQL-like queries.
+## From raw numbers to real decisions: Python, NumPy, pandas and your first data story
 
-### Readings
+NumPy is the core numerical computing package in Python, and its core type is `ndarray`. pandas uses `DataFrame`s and `Series` (columns of a DataFrame) with powerful SQL-like queries.
 
-- [Numpy Official Documentation](https://numpy.org/doc/)
-- [Pandas Official Documentation](https://pandas.pydata.org/docs/)
-- [Python for Data Analysis](https://wesmckinney.com/book/)
+### By the end of this lesson you will be able to
 
-### Table of Contents
+1. **Explain** why data analysis sits at the heart of data-driven decisions (and of machine learning)
+2. **Read** Python code, coming from C# or JavaScript
+3. **Load, inspect, filter and summarise** a dataset with NumPy and pandas
+4. **Turn numbers into charts** that tell a story
 
-- [NumPy](#numpy)
-  - [Creating NumPy arrays](#creating-numpy-arrays)
-  - [Using array-generating functions](#using-array-generating-functions)
-  - [Indexing](#indexing)
-  - [Fancy indexing](#fancy-indexing)
-  - [Data computations](#data-computations)
-- [Pandas](#pandas)
-  - [About the dataset](#about-the-dataset)
-  - [Reading data from CSV](#reading-data-from-csv)
-  - [Indexing with brackets, dot notation, `loc` and `iloc`](#indexing-with-bracketdot-notation-loc-iloc)
-  - [`to_csv` and `to_excel`](#to_csv-to_excel)
+### Table of contents
+
+1. [A 30-second experiment](#1-a-30-second-experiment)
+2. [Why data analysis?](#2-why-data-analysis)
+3. [Where does it fit in the machine learning process?](#3-where-does-it-fit-in-the-machine-learning-process)
+4. [Python in a few minutes](#4-python-in-a-few-minutes-for-c-and-javascript-developers)
+5. [NumPy](#5-numpy)
+6. [pandas](#6-pandas)
+7. [Data analysis in action](#7-data-analysis-in-action)
+8. [Recap and cheat-sheet](#8-recap-and-cheat-sheet)
 
 ---
 
-<a id="numpy"></a>
+## 1. A 30-second experiment
 
-# NumPy
+> **Can we tell which students will pass an exam, *before* the exam?**
 
-NumPy stands for "Numerical Python" (or "Numeric Python"). It is an open-source Python module that provides fast mathematical computation on arrays and matrices. Since **arrays and matrices are an essential part of the Machine Learning ecosystem**, NumPy, along with machine learning modules such as Scikit-learn, Pandas, Matplotlib and TensorFlow, completes the Python machine learning ecosystem.
+We have a table of **160 students** (synthetic data, made up for teaching). For each student we know four numbers and the final result:
 
-In this lesson we work with several new packages and the data types they provide: the NumPy `ndarray` and the Pandas `Series` and `DataFrame`. These data types share many properties with `list`, but they are much more powerful.
+| Column | Meaning |
+|---|---|
+| `Study_Hours_Per_Day` | average hours of study per day |
+| `Attendance_Percent` | percentage of classes attended |
+| `Assignment_Score` | score on coursework |
+| `Previous_Exam_Score` | score on an earlier exam |
+| `Result` | **Pass** or **Fail** |
 
-The `numpy` package (module) is used in almost all numerical computation in Python. It provides high-performance vector, matrix and higher-dimensional data structures. It is implemented in C and Fortran, so when calculations are *vectorized* (formulated with vectors and matrices), performance is very good.
+> **Ask the room:** Which of the four columns do you think matters *most*? Keep your guess in mind. We will check it at the end.
 
-To use `numpy`, you need to import the module:
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+students = pd.read_csv("student_pass_fail.csv")                    # load the table
+averages = students.groupby("Result").mean(numeric_only=True)      # average of each column, per group
+overall = students.mean(numeric_only=True)                         # average of everybody
+
+gap = (averages / overall - 1) * 100                               # how far is each group from the overall average (%)
+gap.T[["Pass", "Fail"]].plot(kind="barh", color=["tab:green", "tab:red"], figsize=(8, 4))
+plt.axvline(0, color="black", linewidth=0.8)
+plt.xlabel("% difference from the overall average")
+plt.title("What is different about students who pass?")
+plt.show()
+```
+
+![Pass vs Fail: difference from the overall average](images/01_pass_fail_gap.png)
+
+Ten lines of code turned **160 rows of numbers** into **one picture with an answer**. In this lesson we take it apart piece by piece.
+
+---
+
+## 2. Why data analysis?
+
+> *"In God we trust. All others must bring data."* (often attributed to W. Edwards Deming)
+
+There are three ways to decide:
+
+1. **Gut feeling:** fast, but often wrong in ways we never notice
+2. **The loudest opinion in the room:** the famous *HiPPO* (Highest Paid Person's Opinion)
+3. **Evidence from data:** slower to set up, but it can be checked, repeated and improved
+
+Data-driven decision making is a **loop**, not a one-off:
+
+![Decision loop](images/decision_loop.png)
+
+Data analysis is the step that turns a pile of numbers into an *insight* somebody can act on.
+
+| Superpower | What it means |
+|---|---|
+| **See** | Find patterns nobody could spot by reading 160 rows |
+| **Question** | Test assumptions ("surely more study hours means passing?") |
+| **Prove** | Replace "I think" with "the data shows" |
+
+> **Garbage in, garbage out.** The cleverest algorithm cannot rescue bad or misunderstood data.
+
+---
+
+## 3. Where does it fit in the machine learning process?
+
+![Machine learning pipeline](images/ml_pipeline.png)
+
+| # | Stage | Role of data analysis |
+|---|---|---|
+| 1 | **Define the problem** | Which question are we answering? |
+| 2 | **Collect data** | What data exists? Is it enough? |
+| 3 | **Explore & clean** | Missing values, duplicates, outliers, class balance |
+| 4 | **Prepare features** | Which columns carry signal? Which are noise? |
+| 5 | **Train model** | The algorithm learns patterns from the data |
+| 6 | **Evaluate** | Where does the model fail? |
+| 7 | **Deploy & monitor** | Does real-world data still look like the training data? |
+
+In ML language, `Result` is the **target** (what we want to predict) and the other four columns are the **features** (the clues). Today we stay in stages 2 to 4.
+
+---
+
+## 4. Python in a few minutes (for C# and JavaScript developers)
+
+| | Python | JavaScript | C# |
+|---|---|---|---|
+| **Declare a variable** | `x = 5` | `let x = 5;` | `var x = 5;` |
+| **Code blocks** | **indentation** after a `:` | `{ }` | `{ }` |
+| **"Nothing"** | `None` | `null` / `undefined` | `null` |
+| **Booleans** | `True` / `False` | `true` / `false` | `true` / `false` |
+| **Logic operators** | `and`, `or`, `not` | `&&`, `\|\|`, `!` | `&&`, `\|\|`, `!` |
+| **String interpolation** | `f"Hi {name}"` | `` `Hi ${name}` `` | `$"Hi {name}"` |
+| **List / array** | `[1, 2, 3]` | `Array` | `List<T>` |
+| **Key-value** | `{"a": 1}` | object / `Map` | `Dictionary<K,V>` |
+| **Loop** | `for x in items:` | `for (const x of items)` | `foreach (var x in items)` |
+| **Comment** | `# comment` | `// comment` | `// comment` |
+
+### Variables, f-strings and indentation
+
+```python
+name = "Ada"
+hours = 7.5
+is_passing = True          # capital T!
+nothing = None             # null / undefined
+
+print(f"{name} studies {hours} hours a day")      # f-string
+
+# The colon opens a block, the INDENTATION defines it. There are no braces.
+if hours >= 6:
+    print("Hard worker!")
+elif hours >= 3:
+    print("Decent")
+else:
+    print("Needs coffee")
+```
+
+### Lists, dictionaries, loops and comprehensions
+
+```python
+scores = [72, 85, 90, 64]                       # list  ~  JS array / C# List<int>
+student = {"name": "Ada", "scores": scores}     # dict  ~  JS object / C# Dictionary
+
+for s in scores:                                # iterate values directly
+    print(s)
+
+passed  = [s for s in scores if s >= 70]        # JS: filter   C#: Where
+doubled = [s * 2 for s in scores]               # JS: map      C#: Select
+print(passed, doubled)
+
+# Slicing and negative indexes
+print(scores[-1])      # last element
+print(scores[1:3])     # elements 1 and 2  (the end is NOT included)
+```
+
+### The Python data stack
+
+![The Python data stack](images/python_stack.png)
+
+- **NumPy** gives us fast arrays: the foundation.
+- **pandas** gives us labelled tables on top of NumPy arrays.
+- **Matplotlib** draws the charts.
+
+---
+
+## 5. NumPy
+
+![NumPy](images/numpy_intro.jpeg)
+
+NumPy (*Numerical Python*) provides fast mathematical computation on arrays and matrices. It is implemented in C and Fortran, so vectorized calculations are very fast.
 
 ```python
 import numpy as np
 ```
 
-## Creating NumPy arrays
-
-There are a number of ways to initialize new NumPy arrays, for example:
-
-- converting from Python lists or tuples
-- using functions that are dedicated to generating NumPy arrays, such as `arange`, `linspace`, etc.
-- reading data from files
-
-### From lists
-
-To create new vector and matrix arrays from Python lists, we can use the `numpy.array` function.
+### Why NumPy? A one-second race
 
 ```python
-# a vector: the argument to the array function is a Python list
-v = np.array([1, 2, 3, 4])
-v
+import time
+
+n = 1_000_000
+py_list = list(range(n))
+np_array = np.arange(n, dtype=np.int64)
+
+start = time.perf_counter()
+total_py = sum(x * x for x in py_list)               # plain Python loop
+t_python = time.perf_counter() - start
+
+start = time.perf_counter()
+total_np = int((np_array * np_array).sum())          # NumPy: NO loop in our code
+t_numpy = time.perf_counter() - start
+
+print(f"Pure Python : {t_python * 1000:8.1f} ms")
+print(f"NumPy       : {t_numpy * 1000:8.1f} ms")
+print(f"NumPy was about {t_python / t_numpy:.0f}x faster   (same answer: {total_py == total_np})")
 ```
 
-```text
-array([1, 2, 3, 4])
-```
+Why? **Vectorization** (the operation is applied to every element at once, in compiled C code) and **same-type, tight memory** (every element of an `ndarray` has the same `dtype`).
+
+### Creating arrays
 
 ```python
-# a matrix: the argument to the array function is a nested Python list
-M = np.array([[1, 2], [3, 4]])
-M
-```
+v = np.array([1, 2, 3, 4])               # a vector, from a Python list
+M = np.array([[1, 2], [3, 4]])           # a matrix, from a nested list
 
-```text
-array([[1, 2],
-       [3, 4]])
-```
-
-The `v` and `M` objects are both of the type `ndarray` that the `numpy` module provides.
-
-```python
-type(v), type(M)
-```
-
-```text
-(numpy.ndarray, numpy.ndarray)
-```
-
-The difference between the `v` and `M` arrays is only their shapes. We can get information about the shape of an array by using the `ndarray.shape` property.
-
-```python
-v.shape
-```
-
-```text
-(4,)
+type(v), type(M)                         # both are numpy.ndarray
+v.shape, M.shape                         # (4,) and (2, 2)
+M.size                                   # number of elements
+M.dtype                                  # data type of the elements
 ```
 
 ```python
-M.shape
-```
+x = np.arange(-1, 1, 0.1)                # start, stop (not included), step
+y = np.arange(0, 10, 1)
+z = np.arange(0, 10, 1, dtype=float)     # specify the dtype
 
-```text
-(2, 2)
-```
-
-The number of elements in the array is available through the `ndarray.size` property:
-
-```python
-M.size
-```
-
-```text
-4
-```
-
-Using the `dtype` (data type) property of an `ndarray`, we can see what type the data of an array has:
-
-```python
-M.dtype
-```
-
-```text
-dtype('int64')
-```
-
-Common types that can be used with `dtype` are: `int`, `float`, `complex`, `bool` and `object` (string).
-
-We can also explicitly define the bit size of the data types, for example: `int64`, `int16`, `float128`, `complex128`.
-
-## Using array-generating functions
-
-For larger arrays it is impractical to initialize the data manually using explicit Python lists. Instead, we can use one of the many functions in `numpy` that generate arrays of different forms. Some of the more common ones are:
-
-```python
-# create a range (the end value is not included)
-x = np.arange(-1, 1, 0.1)  # arguments: start, stop, step
-x
-```
-
-```text
-array([-1.00000000e+00, -9.00000000e-01, -8.00000000e-01, -7.00000000e-01,
-       -6.00000000e-01, -5.00000000e-01, -4.00000000e-01, -3.00000000e-01,
-       -2.00000000e-01, -1.00000000e-01, -2.22044605e-16,  1.00000000e-01,
-        2.00000000e-01,  3.00000000e-01,  4.00000000e-01,  5.00000000e-01,
-        6.00000000e-01,  7.00000000e-01,  8.00000000e-01,  9.00000000e-01])
-```
-
-```python
-# dtype is determined automatically unless specified
-x.dtype
-```
-
-```text
-dtype('float64')
-```
-
-```python
-# range of integers
-y = np.arange(0, 10, 1)  # arguments: start, stop, step
-y
-```
-
-```text
-array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
-```
-
-```python
-y.dtype
-```
-
-```text
-dtype('int64')
-```
-
-```python
-# specifying dtype as float
-z = np.arange(0, 10, 1, dtype=float)  # arguments: start, stop, step
-z
-```
-
-```text
-array([0., 1., 2., 3., 4., 5., 6., 7., 8., 9.])
-```
-
-```python
-z.dtype
-```
-
-```text
-dtype('float64')
-```
-
-```python
-# zeros
 np.zeros((3, 3))
-```
-
-```text
-array([[0., 0., 0.],
-       [0., 0., 0.],
-       [0., 0., 0.]])
-```
-
-```python
-# ones
 np.ones((3, 3))
-```
-
-```text
-array([[1., 1., 1.],
-       [1., 1., 1.],
-       [1., 1., 1.]])
-```
-
-```python
-# ones as int
 np.ones((3, 3), dtype=int)
 ```
 
-```text
-array([[1, 1, 1],
-       [1, 1, 1],
-       [1, 1, 1]])
-```
-
-## Indexing
-
-We can index elements in an array using square brackets and indices:
+### Indexing
 
 ```python
-# v is a vector, and has only one dimension, taking one index
-v
+v[0]               # first element of a vector
+M[1, 1]            # row 1, column 1 of a matrix
+M[1]               # the whole row 1
+
+M[0, 0] = -1       # assign a new value
 ```
 
-```text
-array([1, 2, 3, 4])
-```
+### Fancy indexing and boolean masks
 
 ```python
-v[0]
-```
-
-```text
-np.int64(1)
-```
-
-```python
-# M is a matrix, or a 2-dimensional array, taking two indices
-M[1, 1]
-```
-
-```text
-np.int64(4)
-```
-
-```python
-# If we omit an index of a multidimensional array, it returns the whole row
-# (or, in general, an N-1 dimensional array)
-M[1]
-```
-
-```text
-array([3, 4])
-```
-
-We can assign new values to elements in an array using indexing:
-
-```python
-M[0, 0] = -1
-M
-```
-
-```text
-array([[-1,  2],
-       [ 3,  4]])
-```
-
-## Fancy indexing
-
-Fancy indexing is the name for when an array or list is used in place of an index:
-
-```python
-A = np.array([1, -2, -3, 4, 5])
-A
-```
-
-```text
-array([ 1, -2, -3,  4,  5])
-```
-
-```python
+A = np.array([2, 4, 6, 8, 10, 12])
 row_indices = [1, 2, 3]
-A[row_indices]
-```
+A[row_indices]                              # select by a list of positions
 
-```text
-array([-2, -3,  4])
-```
-
-We can also index with *masks*: if the index mask is a NumPy array with data type `bool`, then an element is selected (`True`) or not (`False`) depending on the value of the mask at the position of each element:
-
-```python
 B = np.array([n for n in range(5)])
-B
-```
-
-```text
-array([0, 1, 2, 3, 4])
-```
-
-```python
 row_mask = np.array([True, False, True, False, False])
-B[row_mask]
+B[row_mask]                                 # select by a boolean mask
 ```
-
-```text
-array([0, 2])
-```
-
-```python
-# same thing
-row_mask = np.array([1, 0, 1, 0, 0], dtype=bool)
-B[row_mask]
-```
-
-```text
-array([0, 2])
-```
-
-This feature is very useful for conditionally selecting elements from an array, for example by using comparison operators:
 
 ```python
 x = np.arange(0, 10, 0.5)
-x
-```
 
-```text
-array([0. , 0.5, 1. , 1.5, 2. , 2.5, 3. , 3.5, 4. , 4.5, 5. , 5.5, 6. ,
-       6.5, 7. , 7.5, 8. , 8.5, 9. , 9.5])
-```
-
-```python
-# we want values of x that are at least 5 and have no decimal component
-mask = (x >= 5) & (x % 1 == 0)
-mask
-```
-
-```text
-array([False, False, False, False, False, False, False, False, False,
-       False,  True, False,  True, False,  True, False,  True, False,
-        True, False])
-```
-
-```python
+mask = (x >= 5) & (x % 1 == 0)              # at least 5 AND no decimal part
 x[mask]
-```
-
-```text
-array([5., 6., 7., 8., 9.])
-```
-
-```python
-x[x > 5]
-```
-
-```text
-array([5.5, 6. , 6.5, 7. , 7.5, 8. , 8.5, 9. , 9.5])
-```
-
-## Data computations
-
-```python
-v1 = np.arange(5)  # array([0, 1, 2, 3, 4])
-
-np.mean(v1)
-```
-
-```text
-np.float64(2.0)
-```
-
-```python
-np.std(v1), np.var(v1)
-```
-
-```text
-(np.float64(1.4142135623730951), np.float64(2.0))
-```
-
-```python
-v1.min()
-```
-
-```text
-np.int64(0)
-```
-
-```python
-v1.max()
-```
-
-```text
-np.int64(4)
-```
-
-```python
-sum(v1)
-```
-
-```text
-np.int64(10)
+x[x > 5]                                    # the mask can be written inline
 ```
 
 ---
 
-<a id="pandas"></a>
+## 6. pandas
 
-# Pandas
+![pandas](images/pandas_intro.jpeg)
 
-In this lesson we cover some basic features of [Pandas](http://pandas.pydata.org).
+pandas is a library for data manipulation and analysis. It offers the `DataFrame`, handling of missing data, reshaping, label-based slicing, group-by operations and time-series functionality. Its performance-critical code paths are written in Cython or C.
 
-### Readings
-
-- [Pandas Official Documentation](https://pandas.pydata.org/docs/)
-- [Python for Data Analysis](https://wesmckinney.com/book/)
-
-## What is Pandas?
-
-Pandas is a software library written for the Python programming language for data manipulation and analysis. In particular, it offers data structures and operations for manipulating numerical tables and time series.
-
-### Library features
-
-- `DataFrame` object for data manipulation with integrated indexing
-- Tools for reading and writing data between in-memory data structures and different file formats
-- Data alignment and integrated handling of missing data
-- Reshaping and pivoting of data sets
-- Label-based slicing, fancy indexing and subsetting of large data sets
-- Data structure column insertion and deletion
-- Group-by engine allowing split-apply-combine operations on data sets
-- Data set merging and joining
-- Hierarchical axis indexing to work with high-dimensional data in a lower-dimensional data structure
-- Time series functionality: date range generation and frequency conversion, moving window statistics, moving window linear regressions, date shifting and lagging
-
-The library is highly optimized for performance, with critical code paths written in Cython or C.
-
-## About the dataset
-
-The dataset is designed for predicting whether a student will **pass or fail** an exam based on the number of study hours per day, the student's attendance percentage, their assignment scores and their scores in the previous exam. This is a perfect dataset for those learning about **binary classification**.
-
-**Features:**
-
-| Column | Type | Description |
-|---|---|---|
-| `Study_Hours_Per_Day` | numeric | Average hours the student spends studying per day |
-| `Attendance_Percent` | numeric | Percentage of classes attended (`0` to `100`) |
-| `Assignment_Score` | numeric | Score on coursework/assignments |
-| `Previous_Exam_Score` | numeric | Score from an earlier exam |
-| `Result` | categorical | The target variable: `Pass` or `Fail` in the current exam |
-
-**Dataset size:** the dataset consists of data for **160 students**, ensuring a diverse range of study patterns and previous exam performances.
-
-## Import modules
+### Import and read data
 
 ```python
 import pandas as pd
 import matplotlib.pyplot as plt
 %matplotlib inline
-```
 
-## Reading data from CSV
-
-```python
 df1 = pd.read_csv("student_pass_fail.csv", index_col=None, header=0)
+df1.head()                                  # each row = one student, each column = one attribute
 ```
 
-Each row represents **one student** and each column represents **one attribute** of the student.
+### What exactly is a DataFrame?
+
+![DataFrame anatomy](images/dataframe_anatomy.png)
+
+- A **DataFrame** is a table. A single **column** (or row) is a **Series**.
+- Every row has a label in the **index** (by default `0, 1, 2, ...`).
+- Underneath, the values are stored in **NumPy arrays**.
 
 ```python
-df1.head()
+print(type(df1))                                       # the whole table
+print(type(df1["Result"]))                             # one column
+print(type(df1["Study_Hours_Per_Day"].to_numpy()))     # the NumPy array underneath
 ```
 
-```text
-   Study_Hours_Per_Day  Attendance_Percent  Assignment_Score  \
-0                 7.97               59.85             94.56   
-1                 4.95               96.22             66.26   
-2                 8.73               65.36             56.34   
-3                 7.28               56.68             69.80   
-4                 1.85               79.97             90.16   
-
-   Previous_Exam_Score Result  
-0                59.53   Pass  
-1                48.06   Pass  
-2                70.30   Pass  
-3                54.02   Pass  
-4                37.16   Fail  
-```
-
-Using `index_col=0` turns the first column into the DataFrame index:
+### Using a column as the index
 
 ```python
 df2 = pd.read_csv("student_pass_fail.csv", index_col=0, header=0)
 df2.head()
+
+print("Is the index unique?", df2.index.is_unique)
+print("Duplicate index labels:", df2.index.duplicated().sum())
 ```
 
-```text
-                     Attendance_Percent  Assignment_Score  \
-Study_Hours_Per_Day                                         
-7.97                              59.85             94.56   
-4.95                              96.22             66.26   
-8.73                              65.36             56.34   
-7.28                              56.68             69.80   
-1.85                              79.97             90.16   
+> `Study_Hours_Per_Day` is used as the index **only to practise `loc`**. A good index should be **unique**, such as a student ID.
 
-                     Previous_Exam_Score Result  
-Study_Hours_Per_Day                              
-7.97                               59.53   Pass  
-4.95                               48.06   Pass  
-8.73                               70.30   Pass  
-7.28                               54.02   Pass  
-1.85                               37.16   Fail  
-```
-
-### Basic statistics of DataFrames
+### Five seconds to understand a table
 
 ```python
-print(df1.describe())
-print("-----------------------------------------------------------------------")
-print(df2.describe())
-```
-
-```text
-       Study_Hours_Per_Day  Attendance_Percent  Assignment_Score  \
-count           160.000000          160.000000        160.000000   
-mean              5.409937           76.603625         68.807938   
-std               2.467781           13.456544         19.323940   
-min               1.070000           55.630000         35.350000   
-25%               3.397500           64.995000         50.615000   
-50%               5.310000           75.630000         72.390000   
-75%               7.457500           89.997500         85.547500   
-max               9.780000           99.660000         99.940000   
-
-       Previous_Exam_Score  
-count           160.000000  
-mean             66.145437  
-std               17.155089  
-min               35.440000  
-25%               53.607500  
-50%               66.365000  
-75%               80.857500  
-max               94.730000  
------------------------------------------------------------------------
-       Attendance_Percent  Assignment_Score  Previous_Exam_Score
-count          160.000000        160.000000           160.000000
-mean            76.603625         68.807938            66.145437
-std              13.456544         19.323940            17.155089
-min              55.630000         35.350000            35.440000
-25%              64.995000         50.615000            53.607500
-50%              75.630000         72.390000            66.365000
-75%              89.997500         85.547500            80.857500
-max              99.660000         99.940000            94.730000
-```
-
-### Information about the index and columns
-
-```python
-df1.info()
-```
-
-```text
-<class 'pandas.DataFrame'>
-RangeIndex: 160 entries, 0 to 159
-Data columns (total 5 columns):
- #   Column               Non-Null Count  Dtype  
----  ------               --------------  -----  
- 0   Study_Hours_Per_Day  160 non-null    float64
- 1   Attendance_Percent   160 non-null    float64
- 2   Assignment_Score     160 non-null    float64
- 3   Previous_Exam_Score  160 non-null    float64
- 4   Result               160 non-null    str    
-dtypes: float64(4), str(1)
-memory usage: 6.4 KB
-```
-
-```python
-df2.info()
-```
-
-```text
-<class 'pandas.DataFrame'>
-Index: 160 entries, 7.97 to 7.92
-Data columns (total 4 columns):
- #   Column               Non-Null Count  Dtype  
----  ------               --------------  -----  
- 0   Attendance_Percent   160 non-null    float64
- 1   Assignment_Score     160 non-null    float64
- 2   Previous_Exam_Score  160 non-null    float64
- 3   Result               160 non-null    str    
-dtypes: float64(3), str(1)
-memory usage: 6.2 KB
-```
-
-### Data types, shape and class balance
-
-```python
-# gives the datatype of each column
-df1.dtypes
-```
-
-```text
-Study_Hours_Per_Day    float64
-Attendance_Percent     float64
-Assignment_Score       float64
-Previous_Exam_Score    float64
-Result                     str
-dtype: object
-```
-
-```python
-# shape (dimensions) of the DataFrame
-df1.shape
-```
-
-```text
-(160, 5)
-```
-
-```python
+df1.describe()          # count, mean, std, min, quartiles, max
+df1.info()              # columns, data types, non-missing counts
+df1.dtypes              # data type of each column
+df1.shape               # (rows, columns)
 df1.Result.value_counts()
 ```
 
-```text
-Result
-Pass    96
-Fail    64
-Name: count, dtype: int64
-```
-
-### Dropping a column
+### `drop()`: removing columns
 
 ```python
-df2.drop("Assignment_Score", axis=1)
+df1.drop("Result")                        # KeyError! drop() looks at ROWS (axis=0) by default
+
+features = df1.drop("Result", axis=1)     # the clues
+target = df1["Result"]                    # what we want to understand
+print(features.columns.tolist())
 ```
 
-```text
-                     Attendance_Percent  Previous_Exam_Score Result
-Study_Hours_Per_Day                                                
-7.97                              59.85                59.53   Pass
-4.95                              96.22                48.06   Pass
-8.73                              65.36                70.30   Pass
-7.28                              56.68                54.02   Pass
-1.85                              79.97                37.16   Fail
-...                                 ...                  ...    ...
-7.05                              69.74                41.56   Pass
-3.53                              72.08                75.52   Pass
-6.93                              85.86                77.80   Pass
-7.54                              68.36                81.42   Pass
-7.92                              97.70                86.93   Pass
-
-[160 rows x 3 columns]
-```
-
-> **Note:** `drop` returns a new DataFrame by default; `df2` itself is not modified.
-
-<a id="indexing2"></a>
-
-## Indexing with bracket/dot notation, `loc`, `iloc`
-
-Pandas has three indexing methods:
-
-- `[ ]` and `.` work on **labels of columns**
-- `.loc` works on **labels of indexes and columns**
-- `.iloc` works on the **positions** of indexes and columns (so it only takes integers)
-
-### Brackets only: column by header
+`drop()` returns a **new** DataFrame. The original is untouched. To keep the result, assign it:
 
 ```python
-# to get a column (Series), use the column header
-# (no need for .loc or .iloc)
-df1["Result"]
+df3 = df2.drop("Assignment_Score", axis=1)
 ```
 
-```text
-0      Pass
-1      Pass
-2      Pass
-3      Pass
-4      Fail
-       ... 
-155    Pass
-156    Pass
-157    Pass
-158    Pass
-159    Pass
-Name: Result, Length: 160, dtype: str
-```
+### Selecting data: `[ ]`, `.loc`, `.iloc`
+
+| Method | Works on |
+|---|---|
+| `[ ]` and `.` | labels of **columns** |
+| `.loc` | **labels** of index and columns |
+| `.iloc` | integer **positions** of index and columns |
 
 ```python
-# for multiple columns, put a list inside the brackets (so two sets of brackets)
-df1[["Previous_Exam_Score", "Result"]]
-```
+# Brackets: column by header
+df1["Result"]                                       # one column (Series)
+df1[["Previous_Exam_Score", "Result"]]              # several columns (list inside brackets)
 
-```text
-     Previous_Exam_Score Result
-0                  59.53   Pass
-1                  48.06   Pass
-2                  70.30   Pass
-3                  54.02   Pass
-4                  37.16   Fail
-..                   ...    ...
-155                41.56   Pass
-156                75.52   Pass
-157                77.80   Pass
-158                81.42   Pass
-159                86.93   Pass
-
-[160 rows x 2 columns]
-```
-
-### Dot notation
-
-```python
-# if the column name has only alphanumerics (including underscores),
-# we can use a dot instead of brackets and quotes
+# Dot notation (only for simple column names)
 df1.Result
 ```
 
-```text
-0      Pass
-1      Pass
-2      Pass
-3      Pass
-4      Fail
-       ... 
-155    Pass
-156    Pass
-157    Pass
-158    Pass
-159    Pass
-Name: Result, Length: 160, dtype: str
-```
-
-### `loc`: rows by index label
-
 ```python
-# to get a row by label, use .loc with the row index
-df2.loc[7.97]
-```
-
-```text
-Attendance_Percent     59.85
-Assignment_Score       94.56
-Previous_Exam_Score    59.53
-Result                  Pass
-Name: 7.97, dtype: object
+# loc: row by index label
+df2.loc[7.97]                                       # one row
+df2.loc[[7.97, 1.85]]                               # several rows
+df2.loc[df2["Attendance_Percent"] >= 97]            # rows matching a condition
 ```
 
 ```python
-# for multiple rows, put a list inside the brackets (so two sets of brackets)
-df2.loc[[7.97, 1.85]]
+# iloc: row (or column) by position
+df1.iloc[0]                                         # first row
+df1.iloc[[0, 3]]                                    # rows 0 and 3
+df1.iloc[2:10]                                      # a slice (end NOT included)
+df1.iloc[:, [0, 2]]                                 # all rows, columns 0 and 2
 ```
 
-```text
-                     Attendance_Percent  Assignment_Score  \
-Study_Hours_Per_Day                                         
-7.97                              59.85             94.56   
-1.85                              79.97             90.16   
-
-                     Previous_Exam_Score Result  
-Study_Hours_Per_Day                              
-7.97                               59.53   Pass  
-1.85                               37.16   Fail  
-```
-
-`.loc` also accepts a boolean condition, e.g. all students with an attendance of at least 97%:
+### Label or position? A tiny example
 
 ```python
-df2.loc[df2["Attendance_Percent"] >= 97]
+mini = df1.head(5).copy()
+mini.index = ["Ada", "Bjørn", "Chen", "Dilara", "Emre"]
+
+print(mini.loc["Chen"])             # by LABEL
+print(mini.iloc[2])                 # by POSITION (third row)
+
+print(mini.loc["Ada":"Chen"])       # label slice: the end label IS included
+print(mini.iloc[0:2])               # position slice: the end position is NOT included
 ```
 
-```text
-                     Attendance_Percent  Assignment_Score  \
-Study_Hours_Per_Day                                         
-5.05                              97.88             53.73   
-8.40                              97.12             90.95   
-1.57                              99.66             82.17   
-7.70                              97.16             75.05   
-8.49                              98.73             42.78   
-7.88                              98.00             66.16   
-8.68                              98.48             73.24   
-9.63                              99.08             98.70   
-7.92                              97.70             61.77   
+**Rule of thumb:** `loc` = **l**abels, `iloc` = **i**nteger positions.
 
-                     Previous_Exam_Score Result  
-Study_Hours_Per_Day                              
-5.05                               68.95   Pass  
-8.40                               53.97   Pass  
-1.57                               72.56   Fail  
-7.70                               39.32   Pass  
-8.49                               57.34   Pass  
-7.88                               94.42   Pass  
-8.68                               45.86   Pass  
-9.63                               80.00   Pass  
-7.92                               86.93   Pass  
-```
-
-### `iloc`: rows (or columns) by position
+### Saving data
 
 ```python
-# to get a row by position, use .iloc with the row number
-df1.iloc[0]
-```
-
-```text
-Study_Hours_Per_Day     7.97
-Attendance_Percent     59.85
-Assignment_Score       94.56
-Previous_Exam_Score    59.53
-Result                  Pass
-Name: 0, dtype: object
-```
-
-```python
-# for multiple rows, put a list inside the brackets (so two sets of brackets)
-df1.iloc[[0, 3]]
-```
-
-```text
-   Study_Hours_Per_Day  Attendance_Percent  Assignment_Score  \
-0                 7.97               59.85             94.56   
-3                 7.28               56.68             69.80   
-
-   Previous_Exam_Score Result  
-0                59.53   Pass  
-3                54.02   Pass  
-```
-
-```python
-# or pass a slice
-df1.iloc[2:10]
-```
-
-```text
-   Study_Hours_Per_Day  Attendance_Percent  Assignment_Score  \
-2                 8.73               65.36             56.34   
-3                 7.28               56.68             69.80   
-4                 1.85               79.97             90.16   
-5                 9.78               71.69             77.42   
-6                 7.85               92.34             87.29   
-7                 8.07               91.37             69.63   
-8                 2.15               69.27             76.14   
-9                 5.05               97.88             53.73   
-
-   Previous_Exam_Score Result  
-2                70.30   Pass  
-3                54.02   Pass  
-4                37.16   Fail  
-5                60.10   Pass  
-6                63.45   Pass  
-7                48.54   Pass  
-8                69.35   Fail  
-9                68.95   Pass  
-```
-
-```python
-# iloc also works with columns
-df1.iloc[:, [0, 2]]
-```
-
-```text
-     Study_Hours_Per_Day  Assignment_Score
-0                   7.97             94.56
-1                   4.95             66.26
-2                   8.73             56.34
-3                   7.28             69.80
-4                   1.85             90.16
-..                   ...               ...
-155                 7.05             54.81
-156                 3.53             62.81
-157                 6.93             74.71
-158                 7.54             76.25
-159                 7.92             61.77
-
-[160 rows x 2 columns]
-```
-
-<a id="toread"></a>
-
-## `to_csv`, `to_excel`
-
-```python
-# to_csv with defaults (sep=',')
-df1.to_csv("student.csv")
-```
-
-```python
-# use the sep option if the separator is not a comma (e.g. a tab-separated file)
-df1.to_csv("student.tsv", sep="\t")
-```
-
-```python
-# to_excel requires the openpyxl package
-df1.to_excel("student.xlsx", index_label="index")
+df1.to_csv("student.csv")                              # default separator is ','
+df1.to_excel("student.xlsx", index_label="index")      # needs: pip install openpyxl
 ```
 
 ---
 
-## P.S. About that name...
+## 7. Data analysis in action
 
-The name "Pandas" actually has nothing to do with the animal. It is derived from the term **"panel data"**, an econometrics term for multidimensional structured data sets.
+The steps of a real analysis:
 
-![Baby pandas](http://wdy.h-cdn.co/assets/16/05/980x490/landscape-1454612525-baby-pandas.jpg)
+1. Never trust a summary blindly: *look* at the data
+2. Check the quality of the data
+3. Understand each variable on its own
+4. Compare the groups (Pass vs Fail)
+5. Find relationships between variables
+6. Turn it into a decision
+
+### 7.1 Why we must *look* at data: Anscombe's quartet
+
+```python
+x123 = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5]
+x4   = [8, 8, 8, 8, 8, 8, 8, 19, 8, 8, 8]
+anscombe = {
+    "I":   (x123, [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68]),
+    "II":  (x123, [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74]),
+    "III": (x123, [7.46, 6.77, 12.74, 7.11, 7.81, 8.84, 6.08, 5.39, 8.15, 6.42, 5.73]),
+    "IV":  (x4,   [6.58, 5.76, 7.71, 8.84, 8.47, 7.04, 5.25, 12.50, 5.56, 7.91, 6.89]),
+}
+
+stats = pd.DataFrame({
+    name: {"mean x": np.mean(x), "mean y": np.mean(y),
+           "variance y": np.var(y, ddof=1), "correlation": np.corrcoef(x, y)[0, 1]}
+    for name, (x, y) in anscombe.items()
+}).T.round(2)
+stats
+```
+
+The numbers are practically identical. Now plot them:
+
+```python
+fig, axes = plt.subplots(2, 2, figsize=(9, 7), sharex=True, sharey=True)
+for ax, (name, (x, y)) in zip(axes.ravel(), anscombe.items()):
+    ax.scatter(x, y, color="tab:blue")
+    slope, intercept = np.polyfit(x, y, 1)
+    xs = np.array([3, 20])
+    ax.plot(xs, slope * xs + intercept, color="tab:red")
+    ax.set_title(f"Dataset {name}")
+fig.suptitle("Same statistics, completely different stories", fontsize=14)
+plt.tight_layout()
+plt.show()
+```
+
+![Anscombe's quartet](images/02_anscombe.png)
+
+> Same mean, same variance, same correlation, same trend line, four totally different realities. **Always plot your data.**
+
+### 7.2 Check the data quality first
+
+```python
+print("Rows, columns:", df1.shape)
+print("Missing values per column:")
+print(df1.isna().sum())
+print("Duplicate rows:", df1.duplicated().sum())
+print("Attendance between 0 and 100 for everyone?", df1["Attendance_Percent"].between(0, 100).all())
+print("Any negative study hours?", (df1["Study_Hours_Per_Day"] < 0).any())
+```
+
+### 7.3 One variable at a time
+
+**How many students passed?**
+
+```python
+counts = df1["Result"].value_counts().reindex(["Pass", "Fail"])
+percent = (df1["Result"].value_counts(normalize=True) * 100).round(1)
+print(counts)
+print(percent)
+
+ax = counts.plot(kind="bar", color=["tab:green", "tab:red"], figsize=(5, 3.5), rot=0)
+for i, value in enumerate(counts):
+    ax.text(i, value + 1, str(value), ha="center", fontweight="bold")
+ax.set_title("How many students passed?")
+ax.set_ylabel("students")
+plt.show()
+```
+
+![How many students passed?](images/03_pass_count.png)
+
+**What does each variable look like?** A histogram shows the *shape* of the data. The dashed line is the mean.
+
+```python
+features = ["Study_Hours_Per_Day", "Attendance_Percent", "Assignment_Score", "Previous_Exam_Score"]
+
+fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+for ax, col in zip(axes.ravel(), features):
+    ax.hist(df1[col], bins=15, color="steelblue", edgecolor="white")
+    ax.axvline(df1[col].mean(), color="red", linestyle="--", label="mean")
+    ax.set_title(col)
+    ax.legend()
+fig.suptitle("Distribution of each feature", fontsize=14)
+plt.tight_layout()
+plt.show()
+```
+
+![Distribution of each feature](images/04_histograms.png)
+
+### 7.4 Compare the groups: Pass vs Fail
+
+`groupby` is the **split → calculate → combine** pattern.
+
+```python
+summary = df1.groupby("Result")[features].mean().round(1)
+summary
+```
+
+Averages hide the spread. A **box plot** shows the median, the middle 50% of the values and the outliers.
+
+```python
+fig, axes = plt.subplots(1, 4, figsize=(14, 4))
+for ax, col in zip(axes, features):
+    groups = [df1.loc[df1["Result"] == r, col] for r in ["Pass", "Fail"]]
+    ax.boxplot(groups)
+    ax.set_xticklabels(["Pass", "Fail"])
+    ax.set_title(col, fontsize=10)
+fig.suptitle("Pass vs Fail: the spread of each feature", fontsize=14)
+plt.tight_layout()
+plt.show()
+```
+
+![Pass vs Fail box plots](images/05_boxplots.png)
+
+### 7.5 Relationships between variables
+
+A **scatter plot** puts every student on a map. Do the greens and the reds separate?
+
+```python
+plt.figure(figsize=(7, 5))
+for result, color in [("Pass", "tab:green"), ("Fail", "tab:red")]:
+    subset = df1[df1["Result"] == result]
+    plt.scatter(subset["Study_Hours_Per_Day"], subset["Previous_Exam_Score"],
+                c=color, label=result, alpha=0.75, edgecolors="white", s=60)
+plt.xlabel("Study hours per day")
+plt.ylabel("Previous exam score")
+plt.title("Every dot is a student")
+plt.legend()
+plt.show()
+```
+
+![Scatter plot of study hours vs previous exam score](images/06_scatter.png)
+
+The **correlation matrix** shows all relationships at once. Values near **+1** mean "move together", near **-1** "move in opposite directions", near **0** "no linear relationship".
+
+```python
+eda = df1.copy()                                      # work on a copy: df1 stays untouched
+eda["Passed"] = (eda["Result"] == "Pass").astype(int)
+
+corr = eda[features + ["Passed"]].corr()
+
+fig, ax = plt.subplots(figsize=(6.5, 5.5))
+im = ax.imshow(corr, cmap="coolwarm", vmin=-1, vmax=1)
+ax.set_xticks(range(len(corr)))
+ax.set_xticklabels(corr.columns, rotation=45, ha="right")
+ax.set_yticks(range(len(corr)))
+ax.set_yticklabels(corr.columns)
+for i in range(len(corr)):
+    for j in range(len(corr)):
+        ax.text(j, i, f"{corr.iloc[i, j]:.2f}", ha="center", va="center")
+fig.colorbar(im)
+ax.set_title("Correlation matrix")
+plt.tight_layout()
+plt.show()
+```
+
+![Correlation matrix](images/07_correlation.png)
+
+```python
+# Which feature is most strongly linked to passing?
+corr["Passed"].drop("Passed").sort_values(ascending=False)
+```
+
+### 7.6 From numbers to a decision
+
+Turn a continuous column into **groups** with `pd.cut`, then ask: *what percentage of each group passes?*
+
+```python
+eda["Study_Group"] = pd.cut(eda["Study_Hours_Per_Day"],
+                            bins=[0, 2, 4, 6, 8, 10],
+                            labels=["0-2 h", "2-4 h", "4-6 h", "6-8 h", "8-10 h"])
+
+pass_rate = eda.groupby("Study_Group", observed=True)["Passed"].mean() * 100
+
+ax = pass_rate.plot(kind="bar", color="tab:blue", figsize=(7, 4), rot=0)
+for i, value in enumerate(pass_rate):
+    ax.text(i, value + 1, f"{value:.0f}%", ha="center", fontweight="bold")
+ax.set_ylim(0, 110)
+ax.set_ylabel("% of students who passed")
+ax.set_xlabel("Study hours per day")
+ax.set_title("Pass rate by daily study time")
+plt.show()
+```
+
+![Pass rate by daily study time](images/08_pass_rate_by_study.png)
+
+> **Two honest warnings**
+> - **Correlation is not causation.** Students who study more pass more, but the data alone does not prove that studying *causes* passing.
+> - This dataset is **synthetic**. Real data is messier, so real analysis needs even more care.
+
+### 7.7 Your turn
+
+> **Question:** Do students with attendance of 90% or more pass more often?
+
+```python
+# TODO: fill in the blanks (___)
+high_attendance = eda["Attendance_Percent"] >= ___
+
+eda.groupby(high_attendance)["Passed"].___() * 100
+```
+
+<details>
+<summary>One possible solution</summary>
+
+```python
+high_attendance = eda["Attendance_Percent"] >= 90
+
+(eda.groupby(high_attendance)["Passed"].mean() * 100).round(1)
+```
+
+</details>
+
+---
+
+## 8. Recap and cheat-sheet
+
+- **Why:** data analysis turns data into decisions, and it is the foundation of every machine learning project
+- **Python:** it reads like pseudo-code. Indentation is the syntax, the typing is strong, and the libraries do the heavy lifting
+- **NumPy:** fast arrays, with no loops needed (vectorization)
+- **pandas:** `DataFrame` and `Series` on top of NumPy: load, inspect, select, group
+- **Visualization:** never trust numbers you have not plotted
+
+### pandas cheat-sheet
+
+| I want to... | Code |
+|---|---|
+| load a CSV | `pd.read_csv("file.csv")` |
+| peek at the data | `df.head()`, `df.info()`, `df.describe()` |
+| see the size | `df.shape` |
+| select columns | `df["col"]`, `df[["a", "b"]]` |
+| select rows | `df.loc[label]`, `df.iloc[position]`, `df[df["col"] > 5]` |
+| remove a column | `df.drop("col", axis=1)` |
+| count categories | `df["col"].value_counts()` |
+| compare groups | `df.groupby("col")["other"].mean()` |
+| check quality | `df.isna().sum()`, `df.duplicated().sum()` |
+| correlations | `df.corr(numeric_only=True)` |
+| draw a chart | `df["col"].plot(kind="hist")` or `plt.scatter(...)` |
+| save the result | `df.to_csv("out.csv")` |
+
+### Back to the beginning
+
+Which feature did you guess matters most? Did the data agree with you?
+
+> **You cannot improve what you cannot see.** Next time: we teach a computer to learn the rules from this very table, which is **machine learning**.
+
+### P.S. About that name...
+
+The name "pandas" has nothing to do with the animal. It comes from the term **panel data**, an econometrics term for multidimensional structured data sets.
